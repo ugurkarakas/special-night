@@ -173,52 +173,6 @@ body {
   }
 }
 
-.answers {
-  position: fixed;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.8s ease, transform 0.8s ease;
-  pointer-events: none;
-
-  &.is-shown {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-  }
-
-  button {
-    min-width: 108px;
-    min-height: 48px;
-    padding: 0.7em 1.4em;
-    border: 1px solid rgba($pink, 0.7);
-    border-radius: 999px;
-    background: rgba($pink, 0.08);
-    color: #ffe3ec;
-    font-family: $mono;
-    font-size: clamp(15px, 2.6vmin, 19px);
-    letter-spacing: 0.12em;
-    text-shadow: 0 0 10px rgba($pink, 0.6);
-    box-shadow: 0 0 18px rgba($pink, 0.25), inset 0 0 12px rgba($pink, 0.12);
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    transition: background 0.2s ease, transform 0.2s ease;
-
-    &:hover,
-    &:focus-visible {
-      background: rgba($pink, 0.22);
-      outline: none;
-    }
-
-    &:active {
-      transform: scale(0.96);
-    }
-  }
-}
 
 // small phones: keep the names, place and time, drop the technical counters
 @media (max-height: 760px) {

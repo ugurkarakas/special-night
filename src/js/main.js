@@ -10,11 +10,11 @@ const hud = {
 };
 
 const QUESTION = 'Benimle evlenir misin?';
-const ANSWER = 'Ebru ♡ Uğur';         // typed in place of the question after "evet"
+const ANSWER = 'Ebru ♡ Uğur';         // typed in place of the question when the celebration starts
 const ASK_AT = DRAW[1] + 0.8;           // once the ring is fully drawn
 const TYPE_SPEED = 12;                  // letters per second
 const question = $('question');
-const answers = $('answers');
+const CELEBRATE_AT = DRAW[1] + 5;     // 5 s after the ring is drawn: rose ring, fireworks, names
 
 const ring = createRing();
 const renderer = createRenderer(canvas);
@@ -99,27 +99,21 @@ function sceneTime(ms) {
 startHint.addEventListener('click', begin);
 window.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') begin(); });
 
-// ---------- "evet" ----------
+// ---------- the celebration ----------
 
 let t = 0;
 let saidYesAt = Infinity;               // in scene time
-answers.addEventListener('click', (e) => {
-  if (!e.target.closest('button') || saidYesAt < Infinity) return;
-  saidYesAt = t;
-  answers.classList.remove('is-shown');
+function sayYes() {
+  saidYesAt = CELEBRATE_AT;
   renderer.blush();
   celebrate(7000, 330);
   setTimeout(() => celebrate(25000, 1300), 7000);        // then a calmer show for a while
   navigator.vibrate?.([60, 40, 120]);
-});
+}
 
 // ---------- layout ----------
 
-const place = () => {
-  const y = renderer.underRingY;
-  question.style.top = `${y}px`;
-  answers.style.top = `${y + question.offsetHeight / 2 + 22}px`;
-};
+const place = () => { question.style.top = `${renderer.underRingY}px`; };
 const onResize = () => { renderer.resize(); place(); };
 window.addEventListener('resize', onResize);
 window.addEventListener('orientationchange', onResize);
@@ -127,14 +121,13 @@ window.visualViewport?.addEventListener('resize', onResize);
 
 // ---------- the loop ----------
 
-// types `text` in from scene time `from`; returns seconds since it finished, or -1
+// types `text` in from scene time `from`
 function typeInto(text, from) {
   const typed = Math.max(0, Math.floor((t - from) * TYPE_SPEED));
   const shown = text.slice(0, typed);
   if (question.dataset.text !== shown) { question.dataset.text = shown; question.textContent = shown; }
   question.classList.toggle('is-typing', typed > 0 && typed < text.length + 12);
   question.classList.toggle('is-done', typed >= text.length);
-  return typed >= text.length ? t - from - text.length / TYPE_SPEED : -1;
 }
 
 function frame(ms) {
@@ -155,7 +148,8 @@ function frame(ms) {
   hud.letters.textContent = letters.toLocaleString('en-US');
 
   if (saidYesAt === Infinity) {
-    answers.classList.toggle('is-shown', typeInto(QUESTION, ASK_AT) > 0.6);
+    typeInto(QUESTION, ASK_AT);
+    if (t >= CELEBRATE_AT) sayYes();
   } else {
     typeInto(ANSWER, saidYesAt + 0.8);
   }
