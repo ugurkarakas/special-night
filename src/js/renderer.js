@@ -2,7 +2,7 @@
 // the nearest point in each cell picks a letter by brightness, then flares,
 // a floor reflection and a soft glow go on top.
 
-import { GEM, ORBIT, DRAW } from './ring.js';
+import { GEM, ORBIT, DRAW, DROP } from './ring.js';
 
 const RAMP = ' .,:;-=+icoaeXQ#%@';
 const STARS = '.·+*';
@@ -119,7 +119,7 @@ export function createRenderer(canvas) {
         }
       } else if (ring.glint[i]) glints++;
     }
-    if (top && t > DRAW[1] - 0.6) flares.unshift([top[0], top[1] - 4 * S, 0.8 + 0.4 * Math.sin(t * 2.3)]);
+    if (top && t > DROP) flares.unshift([top[0], top[1] - 4 * S, 0.8 + 0.4 * Math.sin(t * 2.3)]);
 
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
@@ -184,8 +184,11 @@ export function createRenderer(canvas) {
       gctx.imageSmoothingEnabled = true;
       gctx.drawImage(tiny, 0, 0, glow.width, glow.height);
     }
-    ctx.globalAlpha = 0.9;
+    const pulse = t >= DROP ? Math.exp(-(t - DROP) * 2.2) : 0;   // a bloom when the music lifts
+    ctx.globalAlpha = Math.min(1, 0.9 + pulse);
     ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(glow, 0, 0, W, H);
+    ctx.globalAlpha = pulse * 0.9;
     ctx.drawImage(glow, 0, 0, W, H);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';

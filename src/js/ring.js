@@ -10,6 +10,7 @@ const TABLE_R = 0.26, TABLE_Y = 1.62;
 const CULET_Y = 1.1;
 
 export const DRAW = [0.3, 5.6];   // seconds: the drawing sweep runs over this window
+export const DROP = DRAW[1] - 0.6; // the stone is complete: the big flare lights up and the music lifts
 const TURN = 9.0;                  // seconds per full turn once it spins
 
 // small seeded random, so the ring looks the same on every visit

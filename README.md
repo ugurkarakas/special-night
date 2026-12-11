@@ -2,7 +2,9 @@
 
 Harflerden oluşan bir pırlanta yüzük. Önce halka aşağıdan yukarı kendini çiziyor, ardından tırnaklar yükseliyor ve pırlanta uçtan dolarak tamamlanıyor. Sonra yüzük parıltılar, yörünge çizgileri ve zemindeki yansımasıyla birlikte dönmeye başlıyor. Her şey tarayıcıda canlı olarak `<canvas>` üzerine çiziliyor; video ya da görsel dosyası kullanılmıyor.
 
-- Ekrana tıklayınca ya da `R` / boşluk tuşuna basınca animasyon baştan başlıyor.
+- Sayfa açılınca ortada **dokun** düğmesi çıkıyor. Dokununca müzik ve animasyon birlikte başlıyor (tarayıcılar sesi ancak bir dokunuştan sonra çalıyor). Tekrar dokununca, `R`, boşluk ya da Enter tuşuna basınca ikisi baştan başlıyor.
+- Müzik (`public/music/love-story.mp3`), temposu yükseldiği an pırlantanın tamamlandığı ana (5. saniye) denk gelecek şekilde kırpıldı. O anda büyük parlama ve ekranda bir ışık patlaması oluyor. Animasyon müziğin saatine göre aktığı için ikisi kaymıyor.
+- Yüzük tamamlanınca altında "Benimle evlenir misin?" yazıyor. Sol altta Ebru & Uğur · 2027, Paris koordinatı ve Paris saatiyle canlı tarih/saat duruyor.
 - Mobilde ve masaüstünde tam ekran çalışıyor; retina ekranları da destekliyor.
 
 ## Çalıştırma

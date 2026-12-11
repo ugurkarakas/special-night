@@ -32,19 +32,46 @@ setInterval(tick, 1000);
 
 const ring = createRing();
 const renderer = createRenderer(canvas);
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let start = performance.now() - (reduced ? 6000 : 0);
-const restart = () => { start = performance.now(); };
+// The music is cut so that its lift lands exactly on DROP, when the stone completes.
+// Browsers only play sound after a tap, so the scene waits for one; the audio clock then
+// drives the animation, so they stay in sync even if the track starts a little late.
+const music = new Audio(`${import.meta.env.BASE_URL}music/love-story.mp3`);
+music.preload = 'auto';
+const startHint = document.getElementById('start');
 
-canvas.addEventListener('click', restart);
-window.addEventListener('keydown', (e) => { if (e.key === 'r' || e.key === ' ') restart(); });
+let started = false;
+let start = 0;
+let followMusic = false;
+
+function begin() {
+  started = true;
+  startHint.classList.add('is-hidden');
+  start = performance.now();
+  followMusic = false;
+  music.currentTime = 0;
+  music.play().then(() => { followMusic = true; }).catch(() => { followMusic = false; });
+}
+music.addEventListener('ended', () => {
+  start = performance.now() - music.duration * 1000;   // carry on silently from where it ended
+  followMusic = false;
+});
+
+function now(ms) {
+  if (!started) return 0;
+  if (followMusic && !music.paused) return music.currentTime;
+  return (ms - start) / 1000;
+}
+
+canvas.addEventListener('click', begin);
+startHint.addEventListener('click', begin);
+window.addEventListener('keydown', (e) => { if (e.key === 'r' || e.key === ' ' || e.key === 'Enter') begin(); });
 const placeQuestion = () => { question.style.top = `${renderer.underRingY}px`; };
 window.addEventListener('resize', () => { renderer.resize(); placeQuestion(); });
 placeQuestion();
 
-function frame(now) {
-  const t = (now - start) / 1000;
+function frame(ms) {
+  const t = now(ms);
   ring.update(t);
   const { glints, letters } = renderer.draw(ring, t);
 

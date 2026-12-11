@@ -124,3 +124,42 @@ body {
     animation: none;
   }
 }
+
+.start {
+  position: fixed;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.8em 1.6em;
+  border: 1px solid rgba(229, 242, 255, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: #e5f2ff;
+  font-family: $mono;
+  font-size: clamp(14px, 2.4vmin, 18px);
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  text-shadow: 0 0 10px rgba(229, 242, 255, 0.6);
+  cursor: pointer;
+  transition: opacity 0.6s ease;
+  animation: breathe 2.6s ease-in-out infinite;
+
+  &:focus-visible {
+    outline: 1px solid $pink;
+    outline-offset: 4px;
+  }
+
+  &.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start {
+    animation: none;
+  }
+}
