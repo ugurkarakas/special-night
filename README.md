@@ -1,6 +1,6 @@
 # special night 💍
 
-Harflerden oluşan bir pırlanta yüzük. Önce halka aşağıdan yukarı kendini çiziyor, ardından tırnaklar yükseliyor ve pırlanta uçtan dolarak tamamlanıyor. Sonra yüzük parıltılar, yörünge çizgileri ve zemindeki yansımasıyla birlikte dönmeye başlıyor. Her şey tarayıcıda canlı olarak `<canvas>` üzerine çiziliyor; video ya da görsel dosyası kullanılmıyor.
+Harflerden oluşan bir pırlanta yüzük. Önce halka aşağıdan yukarı kendini çiziyor, ardından tırnaklar yükseliyor ve pırlanta uçtan dolarak tamamlanıyor. Sonra yüzük parıltılar, yörünge çizgileri ve zemindeki yansımasıyla birlikte sağa sola hafifçe salınıyor (hiç yan dönüp incelmiyor). Her şey tarayıcıda canlı olarak `<canvas>` üzerine çiziliyor; video ya da görsel dosyası kullanılmıyor.
 
 - Sayfa açılınca ortada **dokun** düğmesi çıkıyor. Dokununca müzik ve animasyon birlikte başlıyor (tarayıcılar sesi ancak bir dokunuştan sonra çalıyor). Tekrar dokununca, `R`, boşluk ya da Enter tuşuna basınca ikisi baştan başlıyor.
 - Müzik (`public/music/love-story.mp3`), temposu yükseldiği an pırlantanın tamamlandığı ana (5. saniye) denk gelecek şekilde kırpıldı. O anda büyük parlama ve ekranda bir ışık patlaması oluyor. Animasyon müziğin saatine göre aktığı için ikisi kaymıyor.

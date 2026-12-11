@@ -67,15 +67,19 @@ canvas.addEventListener('click', begin);
 startHint.addEventListener('click', begin);
 window.addEventListener('keydown', (e) => { if (e.key === 'r' || e.key === ' ' || e.key === 'Enter') begin(); });
 const placeQuestion = () => { question.style.top = `${renderer.underRingY}px`; };
-window.addEventListener('resize', () => { renderer.resize(); placeQuestion(); });
+const onResize = () => { renderer.resize(); placeQuestion(); };
+window.addEventListener('resize', onResize);
+window.addEventListener('orientationchange', onResize);
+window.visualViewport?.addEventListener('resize', onResize);
 placeQuestion();
 
 function frame(ms) {
   const t = now(ms);
   ring.update(t);
+  placeQuestion();
   const { glints, letters } = renderer.draw(ring, t);
 
-  const deg = ((ring.angle * 180) / Math.PI) % 360;
+  const deg = ((((ring.angle * 180) / Math.PI) % 360) + 360) % 360;
   hud.time.textContent = `t ${t.toFixed(2).padStart(5, '0')}s`;
   hud.rotation.textContent = `${deg.toFixed(2).padStart(6, '0')}°`;
   hud.glints.textContent = glints;

@@ -49,7 +49,7 @@ export function createRenderer(canvas) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = canvas.width = Math.round(canvas.clientWidth * dpr);
     H = canvas.height = Math.round(canvas.clientHeight * dpr);
-    S = Math.min(W / 600, H / 950);                     // scale of the whole scene
+    S = Math.min(W / 520, H / 950);                     // scale of the whole scene
     cw = Math.max(4, Math.round(6 * S));
     ch = Math.max(6, Math.round(10 * S));
     cols = Math.ceil(W / cw);
@@ -97,6 +97,11 @@ export function createRenderer(canvas) {
   }
 
   function draw(ring, t) {
+    // keep the drawing buffer exactly the shape of the canvas on screen (iOS changes the
+    // viewport when its toolbars slide), otherwise the ring would be stretched or squashed
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (Math.round(canvas.clientWidth * dpr) !== W || Math.round(canvas.clientHeight * dpr) !== H) resize();
+
     zbuf.fill(-Infinity);
     kinds.fill(-1);
     const flares = [];

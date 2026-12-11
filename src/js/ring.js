@@ -11,7 +11,8 @@ const CULET_Y = 1.1;
 
 export const DRAW = [0.3, 5.6];   // seconds: the drawing sweep runs over this window
 export const DROP = DRAW[1] - 0.6; // the stone is complete: the big flare lights up and the music lifts
-const TURN = 9.0;                  // seconds per full turn once it spins
+const SWAY = 0.55;                 // radians (~31°): it turns left and right, never edge-on
+const SWAY_PERIOD = 9.0;           // seconds for one left-right-left
 
 // small seeded random, so the ring looks the same on every visit
 function mulberry32(a) {
@@ -139,7 +140,8 @@ export function createRing() {
 
   const spin = (t) => {
     const s = Math.max(t - DRAW[1] - 0.4, 0);          // starts once it is drawn
-    return (TAU * (s - 0.8 * (1 - Math.exp(-s / 0.8)))) / TURN;
+    // a gentle sway instead of a full turn, so the ring always shows its round face
+    return SWAY * (1 - Math.exp(-s / 1.5)) * Math.sin((TAU * s) / SWAY_PERIOD);
   };
 
   const key = norm([0, 0.8, 0.6]);
