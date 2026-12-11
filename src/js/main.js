@@ -10,7 +10,7 @@ const hud = {
 };
 
 const QUESTION = 'Benimle evlenir misin?';
-const ANSWER = 'Ebru & Uğur ♡';         // typed in place of the question after "evet"
+const ANSWER = 'Ebru ♡ Uğur';         // typed in place of the question after "evet"
 const ASK_AT = DRAW[1] + 0.8;           // once the ring is fully drawn
 const TYPE_SPEED = 12;                  // letters per second
 const question = $('question');
