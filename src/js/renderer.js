@@ -194,5 +194,9 @@ export function createRenderer(canvas) {
   }
 
   resize();
-  return { draw, resize };
+  return {
+    draw, resize,
+    // where the line under the ring goes, in CSS px: just below the floor reflection
+    get underRingY() { return (cy + 1.4 * scale + 128 * S) * (canvas.clientHeight / H); },
+  };
 }
