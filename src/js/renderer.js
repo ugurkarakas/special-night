@@ -2,15 +2,29 @@
 // the nearest point in each cell picks a letter by brightness, then flares,
 // a floor reflection and a soft glow go on top.
 
-import { GEM, ORBIT, DRAW, DROP } from './ring.js';
+import { BAND, PRONG, GEM, ORBIT, DROP } from './ring.js';
 
 const RAMP = ' .,:;-=+icoaeXQ#%@';
 const STARS = '.·+*';
-const CHARSET = RAMP + STARS;
+
+// Once the ring turns red it is written in words: the band says "seni seviyorum",
+// the orbits around it say "I love you" in many languages. Only scripts whose letters
+// stand alone and fit one cell (Latin, Cyrillic, Greek) can be drawn on the letter grid.
+const LOVE_BAND = 'seni seviyorum ♡ ';
+const LOVE_ORBIT = [
+  'I love you', "Je t'aime", 'Te amo', 'Ti amo', 'Ich liebe dich', 'Eu te amo',
+  'Ik hou van jou', 'Kocham cię', 'Я тебя люблю', "Σ' αγαπώ", 'Jag älskar dig',
+  'Jeg elsker deg', 'Rakastan sinua', 'Miluji tě', 'Szeretlek', 'Te iubesc', 'Volim te',
+  'Обичам те', 'Mahal kita', 'Aku cinta kamu', 'Anh yêu em', 'Seni sevirəm', "T'estimo",
+  'Maite zaitut', 'Mi amas vin', 'Seni seviyorum',
+].join(' · ') + ' · ';
+const CHARSET = [...new Set(RAMP + STARS + LOVE_BAND + LOVE_ORBIT)].join('');
+const BAND_TEXT = [...LOVE_BAND].map((c) => CHARSET.indexOf(c));
+const ORBIT_TEXT = [...LOVE_ORBIT].map((c) => CHARSET.indexOf(c));
 const DOT = CHARSET.indexOf('·');
 const LEVELS = 24;
 const SILVER = 0, PINK = 1, GOLD = 2;
-const INKS = [[229, 242, 255], [255, 150, 190], [255, 214, 140]];   // silver, rose, gold
+const INKS = [[229, 242, 255], [255, 92, 122], [255, 214, 140]];    // silver, red, gold
 const INK = INKS[SILVER];
 const SPARK = '.:+*o@';                 // a firework spark, from dying to fresh
 const SPARK_IDX = [...SPARK].map((c) => CHARSET.indexOf(c));
@@ -74,7 +88,7 @@ export function createRenderer(canvas) {
     const count = Math.round((cols * rows) / 18);
     stars = Array.from({ length: count }, () => ({
       r: Math.floor(rnd() * rows), c: Math.floor(rnd() * cols),
-      ch: RAMP.length + Math.floor(rnd() * STARS.length), ph: rnd() * 6.28,
+      ch: CHARSET.indexOf(STARS[Math.floor(rnd() * STARS.length)]), ph: rnd() * 6.28,
     }));
     buildAtlas();
   }
@@ -190,10 +204,22 @@ export function createRenderer(canvas) {
     for (let idx = 0; idx < kinds.length; idx++) {
       const k = kinds[idx];
       if (k < 0) continue;
-      if (k === ORBIT) { blit(idx, DOT, 0.3, inkOf(idx)); continue; }
+      const ink = inkOf(idx);
+      // the words are laid on the screen grid, so they read left to right however the ring turns
+      const c = idx % cols, r = (idx / cols) | 0;
+      if (k === ORBIT) {
+        if (ink === PINK) blit(idx, ORBIT_TEXT[(c + r * 11) % ORBIT_TEXT.length], 0.8, SILVER);
+        else blit(idx, DOT, 0.3, SILVER);
+        continue;
+      }
       const b = bright[idx];
+      if (ink === PINK && (k === BAND || k === PRONG)) {
+        blit(idx, BAND_TEXT[(c + r * 5) % BAND_TEXT.length], Math.min(1, 0.55 + 0.45 * b), PINK);
+        letters++;
+        continue;
+      }
       const ci = Math.min(RAMP.length - 1, Math.max(1, Math.floor((b / 1.5) * (RAMP.length - 1)) + 1));
-      blit(idx, ci, Math.min(1, 0.3 + 0.7 * b), inkOf(idx));
+      blit(idx, ci, Math.min(1, 0.3 + 0.7 * b), ink);
       letters++;
     }
 
