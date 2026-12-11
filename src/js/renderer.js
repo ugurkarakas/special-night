@@ -9,7 +9,11 @@ const STARS = '.·+*';
 const CHARSET = RAMP + STARS;
 const DOT = CHARSET.indexOf('·');
 const LEVELS = 24;
-const INK = [229, 242, 255];            // cool silver
+const SILVER = 0, PINK = 1, GOLD = 2;
+const INKS = [[229, 242, 255], [255, 150, 190], [255, 214, 140]];   // silver, rose, gold
+const INK = INKS[SILVER];
+const SPARK = '.:+*o@';                 // a firework spark, from dying to fresh
+const SPARK_IDX = [...SPARK].map((c) => CHARSET.indexOf(c));
 const FONT = 'ui-monospace, "SFMono-Regular", "DejaVu Sans Mono", Menlo, Consolas, monospace';
 const CAM_D = 7, WORLD_Y = 0.24;
 
@@ -31,31 +35,32 @@ export function createRenderer(canvas) {
 
   function buildAtlas() {
     atlas.width = cw * CHARSET.length;
-    atlas.height = ch * LEVELS;
+    atlas.height = ch * LEVELS * INKS.length;             // one block of levels per colour
     actx.clearRect(0, 0, atlas.width, atlas.height);
     actx.font = `${Math.round(10 * S)}px ${FONT}`;
     actx.textAlign = 'center';
     actx.textBaseline = 'middle';
-    for (let l = 0; l < LEVELS; l++) {
-      const a = (l + 1) / LEVELS;
-      actx.fillStyle = `rgba(${INK[0]},${INK[1]},${INK[2]},${a})`;
-      for (let c = 0; c < CHARSET.length; c++) {
-        actx.fillText(CHARSET[c], c * cw + cw / 2, l * ch + ch / 2);
+    INKS.forEach((ink, k) => {
+      for (let l = 0; l < LEVELS; l++) {
+        const a = (l + 1) / LEVELS;
+        actx.fillStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a})`;
+        const y = (k * LEVELS + l) * ch + ch / 2;
+        for (let c = 0; c < CHARSET.length; c++) actx.fillText(CHARSET[c], c * cw + cw / 2, y);
       }
-    }
+    });
   }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = canvas.width = Math.round(canvas.clientWidth * dpr);
     H = canvas.height = Math.round(canvas.clientHeight * dpr);
-    S = Math.min(W / 520, H / 950);                     // scale of the whole scene
+    S = Math.min(W / 520, H / 1100);                    // scale of the whole scene
     cw = Math.max(4, Math.round(6 * S));
     ch = Math.max(6, Math.round(10 * S));
     cols = Math.ceil(W / cw);
     rows = Math.ceil(H / ch);
     scale = 150 * S;
-    cy = H * 0.47;
+    cy = H * 0.42;
     zbuf = new Float32Array(cols * rows);
     bright = new Float32Array(cols * rows);
     kinds = new Int8Array(cols * rows);
@@ -79,22 +84,62 @@ export function createRenderer(canvas) {
     return [W / 2 + x * scale * f, cy - (y - WORLD_Y) * scale * f];
   };
 
-  function flare(x, y, k) {
+  function flare(x, y, k, ink = INK) {
     ctx.lineWidth = Math.max(1, S);
     for (const [len, a] of [[34, 0.27], [18, 0.6], [8, 1]]) {
       const L = len * k * S, d = L / 2;
-      ctx.strokeStyle = `rgba(${INK[0]},${INK[1]},${INK[2]},${a})`;
+      ctx.strokeStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a})`;
       ctx.beginPath();
       ctx.moveTo(x - L, y); ctx.lineTo(x + L, y);
       ctx.moveTo(x, y - L); ctx.lineTo(x, y + L);
       ctx.stroke();
-      ctx.strokeStyle = `rgba(${INK[0]},${INK[1]},${INK[2]},${a / 2})`;
+      ctx.strokeStyle = `rgba(${ink[0]},${ink[1]},${ink[2]},${a / 2})`;
       ctx.beginPath();
       ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d);
       ctx.moveTo(x - d, y + d); ctx.lineTo(x + d, y - d);
       ctx.stroke();
     }
   }
+
+  // ---- fireworks: bursts of letters that fly out, fall and fade ----
+  const sparks = [];   // {x, y, vx, vy, born, life, ink}
+  let lastMs = performance.now();
+
+  function burst(ink = Math.floor(Math.random() * INKS.length), x, y) {
+    x ??= W * (0.15 + Math.random() * 0.7);
+    y ??= H * (0.1 + Math.random() * 0.3);
+    const n = 70 + Math.floor(Math.random() * 40);
+    const speed = (380 + Math.random() * 220) * S;
+    const now = performance.now();
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i) / n + Math.random() * 0.1;
+      const v = speed * (0.55 + 0.45 * Math.random());
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, born: now, life: 1.3 + Math.random() * 0.9, ink });
+    }
+  }
+
+  function drawSparks(blit) {
+    const now = performance.now();
+    const dt = Math.min((now - lastMs) / 1000, 0.05);
+    lastMs = now;
+    const drag = Math.exp(-dt * 1.2);
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      const age = (now - p.born) / 1000;
+      if (age > p.life) { sparks.splice(i, 1); continue; }
+      p.vx *= drag; p.vy = p.vy * drag + 160 * S * dt;    // drag + gravity
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      const c = Math.floor(p.x / cw), r = Math.floor(p.y / ch);
+      if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+      const k = 1 - age / p.life;
+      const twinkle = 0.75 + 0.25 * Math.sin(age * 40 + i);
+      blit(r * cols + c, SPARK_IDX[Math.min(SPARK.length - 1, Math.floor(k * SPARK.length))], k * twinkle, p.ink);
+    }
+  }
+
+  // the ring blushes rose once she says yes: cells switch colour one by one, like a ripple
+  let pinkAt = Infinity;
+  const blush = () => { pinkAt = performance.now(); };
 
   function draw(ring, t) {
     // keep the drawing buffer exactly the shape of the canvas on screen (iOS changes the
@@ -133,20 +178,22 @@ export function createRenderer(canvas) {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
 
-    const blit = (idx, charIdx, level) => {
-      const l = Math.min(LEVELS - 1, Math.max(0, Math.round(level * LEVELS) - 1));
+    const blit = (idx, charIdx, level, ink = SILVER) => {
+      const l = ink * LEVELS + Math.min(LEVELS - 1, Math.max(0, Math.round(level * LEVELS) - 1));
       const c = idx % cols, r = (idx / cols) | 0;
       ctx.drawImage(atlas, charIdx * cw, l * ch, cw, ch, c * cw, r * ch, cw, ch);
     };
+    const pink = Math.min(Math.max((performance.now() - pinkAt) / 1800, 0), 1);
+    const inkOf = (idx) => (pink > 0 && (Math.imul(idx, 2654435761) >>> 24) / 256 < pink ? PINK : SILVER);
 
     let letters = 0;
     for (let idx = 0; idx < kinds.length; idx++) {
       const k = kinds[idx];
       if (k < 0) continue;
-      if (k === ORBIT) { blit(idx, DOT, 0.3); continue; }
+      if (k === ORBIT) { blit(idx, DOT, 0.3, inkOf(idx)); continue; }
       const b = bright[idx];
       const ci = Math.min(RAMP.length - 1, Math.max(1, Math.floor((b / 1.5) * (RAMP.length - 1)) + 1));
-      blit(idx, ci, Math.min(1, 0.3 + 0.7 * b));
+      blit(idx, ci, Math.min(1, 0.3 + 0.7 * b), inkOf(idx));
       letters++;
     }
 
@@ -158,8 +205,10 @@ export function createRenderer(canvas) {
       blit(idx, s.ch, 0.1 + 0.22 * (0.5 + 0.5 * Math.sin(t * 1.7 + s.ph)));
     }
 
+    drawSparks(blit);
+
     ctx.globalCompositeOperation = 'lighter';
-    for (const [x, y, k] of flares) flare(x, y, k);
+    for (const [x, y, k] of flares) flare(x, y, k, pink > 0.5 ? INKS[PINK] : INK);
 
     // reflection on the floor
     const floor = Math.round(cy + 1.4 * scale);
@@ -204,7 +253,7 @@ export function createRenderer(canvas) {
 
   resize();
   return {
-    draw, resize,
+    draw, resize, burst, blush,
     // where the line under the ring goes, in CSS px: just below the floor reflection
     get underRingY() { return (cy + 1.4 * scale + 128 * S) * (canvas.clientHeight / H); },
   };
