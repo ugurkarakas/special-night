@@ -17,13 +17,14 @@ export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const glow = document.createElement('canvas');
   const gctx = glow.getContext('2d');
+  const half = document.createElement('canvas');
+  const hctx = half.getContext('2d');
   const tiny = document.createElement('canvas');
   const tctx = tiny.getContext('2d');
   const refl = document.createElement('canvas');
   const rctx = refl.getContext('2d');
   const atlas = document.createElement('canvas');
   const actx = atlas.getContext('2d');
-  const blurOk = typeof gctx.filter === 'string';
 
   let W, H, S, cw, ch, cols, rows, scale, cy;
   let zbuf, bright, kinds, stars;
@@ -59,7 +60,8 @@ export function createRenderer(canvas) {
     bright = new Float32Array(cols * rows);
     kinds = new Int8Array(cols * rows);
     glow.width = Math.ceil(W / 4); glow.height = Math.ceil(H / 4);
-    tiny.width = Math.ceil(W / 16); tiny.height = Math.ceil(H / 16);
+    half.width = Math.ceil(W / 2); half.height = Math.ceil(H / 2);
+    tiny.width = Math.ceil(W / 8); tiny.height = Math.ceil(H / 8);
     refl.width = W; refl.height = Math.round(110 * S);
 
     let seed = 7;
@@ -172,24 +174,23 @@ export function createRenderer(canvas) {
     rctx.fillRect(0, 0, W, rh);
     ctx.drawImage(refl, 0, floor + 8 * S);
 
-    // glow: a blurred, quarter-size copy added back on top
-    gctx.clearRect(0, 0, glow.width, glow.height);
-    if (blurOk) {
-      gctx.filter = 'blur(3px)';
-      gctx.drawImage(canvas, 0, 0, glow.width, glow.height);
-      gctx.filter = 'none';
-    } else {
-      tctx.clearRect(0, 0, tiny.width, tiny.height);
-      tctx.drawImage(canvas, 0, 0, tiny.width, tiny.height);
-      gctx.imageSmoothingEnabled = true;
-      gctx.drawImage(tiny, 0, 0, glow.width, glow.height);
+    // glow: shrink the frame in halves (1/2 -> 1/4 -> 1/8, each step averages its pixels),
+    // then stretch the small copies back up. Same soft result in every browser, no ctx.filter.
+    for (const [c, x, src] of [[half, hctx, canvas], [glow, gctx, half], [tiny, tctx, glow]]) {
+      x.globalCompositeOperation = 'copy';
+      x.imageSmoothingEnabled = true;
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(src, 0, 0, c.width, c.height);
     }
     const pulse = t >= DROP ? Math.exp(-(t - DROP) * 2.2) : 0;   // a bloom when the music lifts
-    ctx.globalAlpha = Math.min(1, 0.9 + pulse);
     ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = 0.45;
     ctx.drawImage(glow, 0, 0, W, H);
+    ctx.globalAlpha = Math.min(1, 0.75 + pulse);
+    ctx.drawImage(tiny, 0, 0, W, H);
     ctx.globalAlpha = pulse * 0.9;
-    ctx.drawImage(glow, 0, 0, W, H);
+    ctx.drawImage(tiny, 0, 0, W, H);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
 
